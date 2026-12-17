@@ -1,0 +1,53 @@
+*~
+_*
+*.o
+*.d
+*.asm
+*.sym
+*.img
+/mkfs/mkfs
+/kernel/kernel
+/user/usys.S
+.gdbinit
+TAGS
+
+# Build artifacts
+*.o
+*.d
+*.asm
+*.sym
+*.out
+*.img
+
+# Generated xv6 files
+/kernel/kernel
+/user/_*
+/user/usys.S
+/mkfs/mkfs
+/.gdbinit
+
+# IDE and editor files
+.vscode/
+.idea/
+*.swp
+*~
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Local environment
+.env
+.env.*
+
+# Logs and temporary files
+*.log
+*.tmp
+__pycache__/
+*.pyc
+
+# Assignment submission archives
+*.zip
+*.tar.gz
+*.mp4
+*.mov
