@@ -1,169 +1,146 @@
-# xv6 Kernel Projects
+# xv6 Virtual Memory Extensions
 
-A collection of operating system extensions developed
-on top of the MIT xv6 RISC-V teaching operating system
-as part of the Operating Systems course at Sharif
+Virtual memory management extensions for the MIT
+xv6 RISC-V teaching operating system, developed as
+part of the Operating Systems course at Sharif
 University of Technology.
 
-This project explores kernel-level programming,
-process management, concurrency, CPU scheduling,
-virtual memory, and memory-efficient process creation.
+This project explores physical memory allocation,
+virtual address translation, memory protection,
+shared memory, page-fault handling, and efficient
+process creation through Copy-on-Write.
 
 ## Project Overview
 
-| Module | Topics |
+| Component | Purpose |
 |---|---|
-| System Calls | Kernel interfaces and system call dispatch |
-| Process Management | Processes, IPC and process monitoring |
-| User-Level Threads | Context switching and cooperative scheduling |
-| CPU Scheduling | Priority-based scheduling |
-| Virtual Memory | Page tables, memory protection and shared memory |
-| Copy-on-Write | Reference counting and page-fault handling |
+| Page Table Inspection | Examine virtual-to-physical address mappings |
+| Memory Monitoring | Track available physical memory |
+| Memory Protection | Modify page access permissions |
+| Shared Memory | Enable memory sharing between processes |
+| Lazy Allocation | Allocate physical memory on demand |
+| Copy-on-Write | Defer memory duplication during fork |
+| Reference Counting | Manage shared physical page lifetimes |
 
-## 1. System Calls
+## Virtual Memory Management
 
-Extension of the xv6 system call interface through
-the implementation of a custom arithmetic system call.
+### Page Table Inspection
 
-### Features
+The project extends xv6 with an interface for
+inspecting process page tables and examining
+virtual addresses, physical addresses, and
+page-table entry flags.
 
-- System call registration and dispatch
-- Kernel and user-space interfaces
-- System call argument handling
-- User-space testing
+### Memory Protection
 
-Example:
+Memory protection mechanisms allow modification
+of page access permissions.
 
-```sh
-power 2 10
-```
+The implementation explores read, write, and
+execute permissions through page-table entries.
 
-Expected output:
+### Shared Memory
 
-```text
-1024
-```
+Shared memory support allows multiple processes
+to access common physical memory regions.
 
-## 2. Process Management
+The implementation provides interfaces for
+creating, attaching, detaching, and managing
+shared memory segments.
 
-Exploration of process creation, termination,
-inter-process communication, and process monitoring.
+### Lazy Allocation
 
-### Features
+Physical memory allocation is deferred until
+a process accesses a virtual memory page.
 
-- Process creation using fork
-- Parent-child synchronization
-- Inter-process communication using pipes
-- Process lifetime tracking
-- Process information retrieval
-- Process tree termination
+Page faults are used to allocate and initialize
+physical pages on demand.
 
-### System Calls
+## Copy-on-Write Fork
 
-| System Call | Purpose |
-|---|---|
-| getpinfo | Retrieve active process information |
-| killtree | Terminate a process and its descendants |
+A conventional fork implementation duplicates
+the parent's physical memory during process
+creation.
 
-## 3. User-Level Threads
+Copy-on-Write allows the parent and child to
+initially share physical pages, reducing
+unnecessary allocations.
 
-Implementation of a cooperative user-level
-threading library with RISC-V context switching.
+Originally writable private pages are marked
+as read-only and identified using a dedicated
+Copy-on-Write flag.
 
-### Features
+When a write occurs, the kernel handles the
+page fault and allocates a private copy if the
+physical page is still shared.
 
-- User-level thread creation
-- Independent thread stacks
-- Cooperative scheduling
-- Round-robin thread selection
-- Register preservation and restoration
-- Assembly-level context switching
-
-The context-switching mechanism preserves the
-stack pointer, return address, and callee-saved
-registers.
-
-## 4. Priority Scheduling
-
-Extension of the xv6 scheduler to support
-priority-based process selection.
-
-### Features
-
-- Configurable process priorities
-- Priority values between 0 and 100
-- Highest-priority runnable process selection
-- Round-robin scheduling among equal priorities
-
-### System Calls
-
-| System Call | Purpose |
-|---|---|
-| setpriority | Modify process priority |
-| getpriority | Retrieve process priority |
-
-## 5. Virtual Memory
-
-Exploration of virtual memory management and
-physical memory allocation in xv6.
-
-### Features
-
-- Page-table inspection
-- Virtual-to-physical address translation
-- Memory protection
-- Shared memory
-- Lazy physical memory allocation
-- Page-fault handling
-- Free memory monitoring
-
-## 6. Copy-on-Write Fork
-
-Implementation of Copy-on-Write (COW) to reduce
-unnecessary physical memory duplication during fork.
-
-The parent and child initially share physical pages.
-Originally writable pages are marked as read-only
-with a COW flag.
-
-When a process attempts to modify a shared COW page,
-the kernel handles the resulting page fault and
-creates a private copy when necessary.
-
-### Features
+### Key Mechanisms
 
 - Physical page reference counting
+- Read-only shared mappings
 - Copy-on-Write page-table entries
 - Write-fault handling
-- Deferred physical page allocation
+- Private page allocation on demand
 - Kernel-to-user memory copying
-- Compatibility with lazy allocation
-- Shared memory preservation
+- Shared memory compatibility
 - TLB synchronization
 
-## Key Kernel Components
+### Memory Sharing Example
+
+Before a write, parent and child share a
+physical page.
+
+```text
+Parent virtual page ──┐
+                      ├── Physical Page A
+Child virtual page ───┘
+```
+
+After the child modifies the page:
+
+```text
+Parent virtual page ───── Physical Page A
+
+Child virtual page ────── Physical Page B
+```
+
+The parent retains its original data while
+the child receives an independent copy.
+
+## Extended System Calls
+
+| System Call | Description |
+|---|---|
+| freemem | Report available physical memory |
+| pgtbl | Inspect page-table entries |
+| mprotect | Modify memory access permissions |
+| shmget | Create or obtain a shared memory segment |
+| shmat | Attach a shared memory segment |
+| shmdt | Detach a shared memory segment |
+| shmctl | Manage shared memory segments |
+
+## Implementation Structure
 
 | File | Responsibility |
 |---|---|
-| kernel/proc.c | Process management and scheduling |
-| kernel/proc.h | Process metadata |
-| kernel/vm.c | Virtual memory management |
-| kernel/kalloc.c | Physical memory allocation |
-| kernel/trap.c | Trap and page-fault handling |
-| kernel/syscall.c | System call dispatch |
-| kernel/sysproc.c | Process-related system calls |
+| kernel/vm.c | Virtual memory and page-fault handling |
+| kernel/kalloc.c | Physical page allocation and reference counting |
 | kernel/shm.c | Shared memory management |
-| user/uthread.c | User-level threading |
-| user/uthread_switch.S | Assembly context switching |
+| kernel/defs.h | Kernel function declarations |
+| kernel/hw5.h | Virtual memory definitions |
+| kernel/hw6.h | Copy-on-Write definitions |
+| kernel/syscall.c | System call dispatch |
+| kernel/syscall.h | System call numbers |
+| user/hw5_demo.c | Virtual memory demonstration |
+| user/hw6_demo.c | Copy-on-Write demonstration |
 
 ## Technologies
 
 - C
-- RISC-V Assembly
+- RISC-V
 - xv6
 - QEMU
 - GNU Make
-- Git
 - Linux / WSL
 
 ## Build Requirements
@@ -183,20 +160,54 @@ make clean
 make CPUS=1 qemu
 ```
 
+After xv6 boots, run the demonstration programs
+from the xv6 shell.
+
+### Virtual Memory Demonstration
+
+```sh
+hw5_demo
+```
+
+### Copy-on-Write Demonstration
+
+```sh
+hw6_demo
+```
+
 To exit QEMU, press Ctrl+A followed by X.
+
+## Validation Goals
+
+- Inspect virtual-to-physical page mappings.
+- Verify memory protection behavior.
+- Examine physical memory usage before and
+  after allocation.
+- Verify memory sharing between processes.
+- Observe deferred physical memory allocation.
+- Verify page sharing immediately after fork.
+- Observe private page allocation after writes.
+- Check physical memory reclamation.
+
+## Documentation
+
+- [Copy-on-Write implementation](docs/06-copy-on-write.md)
 
 ## Academic Context
 
 Operating Systems
+
 Department of Computer Engineering
+
 Sharif University of Technology
 
-Developed as part of undergraduate coursework.
+Developed as part of collaborative undergraduate
+coursework.
 
 ## Acknowledgements
 
-This project extends the MIT xv6 RISC-V
-teaching operating system.
+This project extends the MIT xv6 RISC-V teaching
+operating system.
 
 Original repository:
 https://github.com/mit-pdos/xv6-riscv
@@ -204,5 +215,6 @@ https://github.com/mit-pdos/xv6-riscv
 The original xv6 license and copyright notices
 are preserved.
 
-The repository documents academic extensions to
-the original operating system.
+The repository contains a curated snapshot of
+the academic extensions. University grading
+scripts and submission archives are excluded.
